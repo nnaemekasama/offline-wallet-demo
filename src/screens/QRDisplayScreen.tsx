@@ -1,6 +1,8 @@
+import * as Clipboard from "expo-clipboard";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
+import { PrimaryButton } from "../components/PrimaryButton";
 import { ScreenContainer } from "../components/ScreenContainer";
 import type { RootStackScreenProps } from "../navigation/types";
 import type { QRPayload } from "../types";
@@ -33,6 +35,18 @@ export function QRDisplayScreen({ route }: Props) {
   }, [route.params?.payload]);
 
   const qrValue = useMemo(() => (payload ? JSON.stringify(payload) : ""), [payload]);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    setCopied(false);
+  }, [payload?.id]);
+
+  const copyQrJson = async () => {
+    if (!qrValue) return;
+    await Clipboard.setStringAsync(qrValue);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2500);
+  };
 
   if (loading) {
     return (
@@ -60,6 +74,16 @@ export function QRDisplayScreen({ route }: Props) {
         <Text className="mt-4 text-center text-xs text-slate-500">
           Payload is stored on-device for offline access.
         </Text>
+        <View className="mt-4 w-full">
+          <PrimaryButton
+            label="Copy QR JSON to clipboard"
+            onPress={() => void copyQrJson()}
+            variant="secondary"
+          />
+          {copied ? (
+            <Text className="mt-2 text-center text-sm font-medium text-emerald-600">Copied — paste in Scanner</Text>
+          ) : null}
+        </View>
       </View>
 
       <View className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
